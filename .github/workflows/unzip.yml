@@ -1,0 +1,30 @@
+name: Ekstrak update.zip
+
+# Unggah satu file bernama update.zip ke folder utama repo.
+# Isinya otomatis diekstrak ke repo (menimpa file lama), lalu update.zip dihapus.
+# js/config.js ikut ditimpa hanya jika ada di dalam zip (zip pembaruan biasa tidak memuatnya).
+
+on:
+  push:
+    paths:
+      - 'update.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  ekstrak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak
+        run: |
+          unzip -o update.zip -x "__MACOSX/*" "*/.DS_Store"
+          rm -f update.zip
+      - name: Simpan
+        run: |
+          git config user.name "update-bot"
+          git config user.email "update-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "Pembaruan dari update.zip" || echo "Tidak ada perubahan"
+          git push
