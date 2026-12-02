@@ -13,7 +13,7 @@
   function btn(cls, iconName, label, onclick) {
     return el('button', { class: 'btn ' + cls, onclick: onclick }, iconName ? el('span', { html: icons[iconName], style: { display: 'inline-flex' } }) : null, el('span', { class: 'label', text: label }));
   }
-  function userLink() { return UI.appUrl('index.html'); }
+  function userLink() { return UI.appUrl('index.html') + '?p=penyebar'; }
   function fill(tpl, vars) { return String(tpl || '').replace(/\{(\w+)\}/g, function (m, k) { return vars[k] !== undefined ? vars[k] : m; }); }
   function platLabel(p) { return (UI.PLAT[p] || { label: p }).label; }
   function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
@@ -47,7 +47,8 @@
       el('div', { class: 'hero' }, 'Dashboard', el('br'), 'ketua tim.'),
       el('div', { class: 'card' },
         el('div', { class: 'field' }, el('label', { text: 'Nomor WhatsApp' }), nomor),
-        el('div', { class: 'field' }, el('label', { text: 'PIN' }), pin), b, err)));
+        el('div', { class: 'field' }, el('label', { text: 'PIN' }), pin), b, err),
+      el('p', { class: 'center muted small', style: { textAlign: 'center', marginTop: '14px' } }, el('a', { href: 'index.html?pilih=1', text: 'Ganti peran' }))));
   }
 
   function load() {

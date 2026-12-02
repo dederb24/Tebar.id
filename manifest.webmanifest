@@ -2,7 +2,7 @@
   "name": "Tebar Link",
   "short_name": "Tebar Link",
   "description": "Sebar link kampanye dan lapor otomatis.",
-  "start_url": "index.html",
+  "start_url": "penyebar.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

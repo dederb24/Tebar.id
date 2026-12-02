@@ -72,7 +72,8 @@
       el('div', { class: 'card' },
         el('div', { class: 'field' }, el('label', { text: 'Nomor WhatsApp Anda' }), input),
         b, err,
-        el('p', { class: 'muted small', text: 'Gunakan nomor yang didaftarkan admin. Setelah masuk, HP ini akan mengingat Anda.' }))));
+        el('p', { class: 'muted small', text: 'Gunakan nomor yang didaftarkan admin. Setelah masuk, HP ini akan mengingat Anda.' })),
+      el('p', { class: 'muted small', style: { textAlign: 'center', marginTop: '14px' } }, el('a', { href: 'index.html?pilih=1', text: 'Ganti peran' }))));
   }
 
   /* ---------------- beranda ---------------- */

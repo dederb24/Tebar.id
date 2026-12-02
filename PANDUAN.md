@@ -115,3 +115,12 @@ Tombol sebar memakai ikon generik berwarna merek. Untuk memakai **logo resmi**: 
 | Video tidak bisa dibuka | File bukan milik/tidak dibagikan ke akun backend, atau link salah |
 | Perubahan `Code.gs` tidak berlaku | Buat **New version** di *Manage deployments* |
 | Tampilan lama setelah unggah ulang | Muat ulang halaman 2 kali / hapus data situs di browser |
+
+
+---
+
+## Satu link untuk semua
+
+Bagikan **satu alamat saja**: `https://NAMAANDA.github.io/NAMA-REPO/`. Halaman awal menampilkan pilihan **Penyebar**, **Ketua Tim**, dan **Admin Pusat**. Pilihan diingat di HP, jadi pembukaan berikutnya langsung masuk ke halaman yang sama. Untuk mengganti, tekan **Ganti peran** di halaman masuk.
+
+Link langsung juga tersedia: `…/index.html?p=penyebar`, `…/index.html?p=ketua`, `…/index.html?p=admin`. Tombol WhatsApp di dashboard sudah memakai link ini.

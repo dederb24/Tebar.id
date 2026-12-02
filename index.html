@@ -6,18 +6,37 @@
   <meta name="theme-color" content="#FFD21E">
   <meta name="robots" content="noindex">
   <title>Tebar Link</title>
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="manifest-hub.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="app" class="app"><div class="spinner"></div></div>
+  <div class="app">
+    <div class="topbar"></div>
+    <div class="hero">Tebar<br>Link.</div>
+    <p class="muted" style="font-weight:700;margin:0 0 16px">Masuk sebagai siapa?</p>
+    <div class="stack">
+      <a class="btn primary block tall" href="penyebar.html" data-peran="penyebar">Penyebar</a>
+      <a class="btn block tall" href="ketua.html" data-peran="ketua" style="background:var(--hijau)">Ketua Tim</a>
+      <a class="btn block tall dark" href="admin.html" data-peran="admin">Admin Pusat</a>
+    </div>
+    <p class="muted small" style="margin-top:16px">Pilihan Anda diingat di HP ini. Untuk mengganti, buka halaman masuk lalu tekan “Ganti peran”.</p>
+  </div>
   <noscript><div class="app"><div class="card"><b>Aktifkan JavaScript untuk memakai aplikasi ini.</b></div></div></noscript>
-  <script src="js/config.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/mp4split.js"></script>
-  <script src="js/user.js"></script>
+  <script>
+    (function () {
+      var map = { penyebar: 'penyebar.html', ketua: 'ketua.html', admin: 'admin.html' };
+      function simpan(v) { try { localStorage.setItem('tebar_peran', v); } catch (e) {} }
+      var links = document.querySelectorAll('[data-peran]');
+      for (var i = 0; i < links.length; i++) links[i].addEventListener('click', function () { simpan(this.getAttribute('data-peran')); });
+      var q = location.search || '';
+      var m = q.match(/[?&]p=(penyebar|ketua|admin)/);
+      if (m) { simpan(m[1]); location.replace(map[m[1]]); return; }       // link langsung, mis. index.html?p=ketua
+      if (/[?&]pilih/.test(q)) return;                                      // sengaja memilih ulang
+      var ingat = null; try { ingat = localStorage.getItem('tebar_peran'); } catch (e) {}
+      if (ingat && map[ingat]) location.replace(map[ingat]);
+    })();
+  </script>
 </body>
 </html>
