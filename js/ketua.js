@@ -28,6 +28,7 @@
   function fail(r) { if (r && r.auth === false) return; UI.toast((r && r.error) || 'Terjadi kesalahan', true); }
 
   function loginView(msg) {
+    if (navHost) UI.bottomNav(navHost, null);
     var nomor = el('input', { class: 'input', type: 'tel', inputmode: 'tel', autocomplete: 'username', placeholder: 'Nomor WhatsApp ketua', 'aria-label': 'Nomor WhatsApp' });
     var pin = el('input', { class: 'input', type: 'password', inputmode: 'numeric', autocomplete: 'current-password', placeholder: 'PIN dari admin pusat', 'aria-label': 'PIN' });
     var err = el('div', { class: 'err-text', text: msg || '' });
@@ -51,7 +52,11 @@
       el('p', { class: 'center muted small', style: { textAlign: 'center', marginTop: '14px' } }, el('a', { href: 'index.html?pilih=1', text: 'Ganti peran' }))));
   }
 
+  var tab = 'home';
+  var navHost = document.getElementById('nav');
+
   function load() {
+    UI.bottomNav(navHost, null);
     setMain(el('div', null, UI.spinner()));
     return A('ketuaData').then(function (r) {
       if (!r.ok) { if (r.auth !== false) { fail(r); setMain(el('div', null, el('div', { class: 'hero', text: 'Gagal memuat.' }), btn('primary block', 'refresh', 'Coba lagi', load))); } return; }
@@ -61,44 +66,67 @@
   }
 
   function newCount() { return acts.filter(function (a) { return a.waktu > lastSeen; }).length; }
+  function doLogout() {
+    UI.confirmBox('Keluar dari dashboard ketua?', 'Keluar', true).then(function (y) { if (y) { token = null; UI.unstore('tebar_ketua'); data = null; loginView(''); } });
+  }
 
   function render() {
     if (!token || Date.now() > token.exp) { token = null; UI.unstore('tebar_ketua'); return loginView('Sesi berakhir, masuk lagi.'); }
     var rg = data.ringkasan, nc = newCount();
     var bell = iconBtn('bell', 'Aktivitas tim', openActivity);
     if (nc) bell.appendChild(el('span', { class: 'dot', text: nc > 99 ? '99+' : String(nc) }));
-    var main = el('div', null,
-      el('div', { class: 'topbar' },
-        iconBtn('refresh', 'Muat ulang', load, 'kuning'),
-        el('div', { class: 'right' }, bell, iconBtn('logout', 'Keluar', function () {
-          UI.confirmBox('Keluar dari dashboard ketua?', 'Keluar', true).then(function (y) { if (y) { token = null; UI.unstore('tebar_ketua'); data = null; loginView(''); } });
-        }))),
-      el('div', { class: 'hero' }, data.tim.nama));
-    main.appendChild(el('div', { class: 'card kuning' },
-      el('div', { class: 'row between' },
-        el('div', null, el('div', { class: 'muted small', text: 'Kampanye selesai' }), el('div', { style: { fontWeight: '900', fontSize: '32px' }, text: pct(rg.selesai, rg.target) + '%' })),
-        el('div', { style: { textAlign: 'right' } }, el('div', { style: { fontWeight: '800' }, text: rg.selesai + ' dari ' + rg.target }), el('div', { class: 'muted small', text: 'penyelesaian' }))),
-      bar(rg.selesai, rg.target),
-      el('div', { style: { marginTop: '10px' } },
-        el('span', { class: 'pill', text: rg.anggota + ' anggota' }),
-        el('span', { class: 'pill', text: rg.kampanye_aktif + ' kampanye aktif' }),
-        el('span', { class: 'pill', text: rg.total_sebar + ' sebaran' }))));
+    var refresh = iconBtn('refresh', 'Muat ulang', load);
+    var main = el('div'), body = el('div');
+    function ke(t) { return function () { tab = t; render(); window.scrollTo(0, 0); }; }
+    var sapa = data.tim.ketua_nama || 'Ketua';
+    if (tab === 'home') {
+      main.appendChild(UI.header({ nama: sapa, title: 'Halo ' + sapa + ',', sub: 'Ketua ' + data.tim.nama, right: [refresh, bell] }));
+      main.appendChild(UI.progressCard({
+        pct: pct(rg.selesai, rg.target), small: 'Progres ' + data.tim.nama,
+        strong: [el('em', { text: String(rg.selesai) }), ' dari ' + rg.target + ' ', el('span', { text: 'penyelesaian' })],
+        goLabel: 'Tambah anggota', onGo: function () { tab = 'anggota'; render(); window.scrollTo(0, 0); }
+      }));
+      main.appendChild(el('div', { class: 'section-title', text: 'Menu Utama' }));
+      main.appendChild(UI.menu([
+        { icon: 'folder', label: 'Progres', on: true, onclick: function () { body.scrollIntoView({ behavior: 'smooth' }); } },
+        { icon: 'users', label: 'Anggota (' + rg.anggota + ')', onclick: ke('anggota') },
+        { icon: 'bell', label: 'Aktivitas', badge: nc || '', onclick: openActivity },
+        { icon: 'refresh', label: 'Muat ulang', onclick: load }
+      ]));
+      body.appendChild(el('div', { class: 'section-title' }, el('span', { text: 'Progres per kampanye' })));
+      if (!data.kampanye.length) body.appendChild(el('div', { class: 'empty', text: 'Belum ada kampanye aktif.' }));
+      var cats = el('div', { class: 'cats' });
+      data.kampanye.forEach(function (k, i) {
+        cats.appendChild(UI.catCard({
+          title: k.judul, i: i, left: 'Selesai ' + k.selesai + '/' + k.anggota_total + ' · Mulai ' + k.mulai, pct: pct(k.selesai, k.anggota_total),
+          tag: k.anggota_total && k.selesai >= k.anggota_total ? 'LENGKAP' : '', tagCls: 'hijau', onclick: function () { openProgress(k); }
+        }));
+      });
+      body.appendChild(cats);
+    } else {
+      main.appendChild(UI.header({ nama: sapa, title: 'Anggota Tim', sub: data.tim.nama, slim: true, right: [refresh, bell] }));
+      body.style.marginTop = '18px';
+      anggotaView(body);
+    }
+    main.appendChild(body);
+    setMain(main);
+    UI.bottomNav(navHost, [
+      { icon: 'home', label: 'Beranda', on: tab === 'home', onclick: ke('home') },
+      { icon: 'users', label: 'Anggota', on: tab === 'anggota', onclick: ke('anggota') },
+      { icon: 'bell', label: 'Aktivitas', badge: nc || '', onclick: openActivity },
+      { icon: 'logout', label: 'Keluar', onclick: doLogout }
+    ], { icon: 'plus', label: 'Tambah anggota', onclick: function () { tab = 'anggota'; render(); window.scrollTo(0, 0); } });
+  }
 
-    main.appendChild(el('div', { class: 'section-title', text: 'Progres per kampanye' }));
-    if (!data.kampanye.length) main.appendChild(el('div', { class: 'empty', text: 'Belum ada kampanye aktif.' }));
-    data.kampanye.forEach(function (k) {
-      main.appendChild(el('div', { class: 'card' },
-        el('div', { style: { fontWeight: '900', fontSize: '17px', wordBreak: 'break-word' }, text: k.judul }),
-        bar(k.selesai, k.anggota_total),
-        el('div', { style: { margin: '8px 0' } },
-          el('span', { class: 'pill ok', text: 'Selesai ' + k.selesai + '/' + k.anggota_total }),
-          el('span', { class: 'pill warn', text: 'Mulai ' + k.mulai }),
-          el('span', { class: 'pill', text: k.sebar + ' sebaran' })),
-        btn('small primary', 'send', 'Lihat & ingatkan', function () { openProgress(k); })));
-    });
-
-    main.appendChild(el('div', { class: 'section-title', text: 'Anggota tim (' + data.anggota.length + ')' }));
-    var card = el('div', { class: 'card' });
+  function anggotaView(body) {
+    var link = userLink();
+    body.appendChild(UI.formTambah({
+      judul: 'Tambah anggota tim', link: link,
+      kirim: function (list) { return A('ketuaAddUsers', { list: list }); },
+      onSelesai: function () { A('ketuaData').then(function (r) { if (r.ok) { data = r; render(); } }); }
+    }));
+    body.appendChild(el('div', { class: 'section-title', text: 'Anggota (' + data.anggota.length + ')' }));
+    var rg = data.ringkasan, card = el('div', { class: 'card' });
     var ang = data.anggota.slice().sort(function (a, b) { return b.kampanye_selesai - a.kampanye_selesai || b.total_sebar - a.total_sebar || a.nama.localeCompare(b.nama); });
     ang.forEach(function (a) {
       card.appendChild(el('div', { class: 'item' },
@@ -107,11 +135,15 @@
           el('div', null,
             el('span', { class: 'pill ' + (a.kampanye_selesai >= rg.kampanye_aktif && rg.kampanye_aktif ? 'ok' : 'warn'), text: a.kampanye_selesai + '/' + rg.kampanye_aktif + ' selesai' }),
             el('span', { class: 'pill', text: a.total_sebar + ' sebar' })),
-          a.terakhir ? el('div', { class: 'muted small', text: 'Terakhir: ' + UI.fmtTanggal(a.terakhir.split(' ')[0]) + ' ' + a.terakhir.split(' ')[1] }) : el('div', { class: 'muted small', text: 'Belum pernah menyebar' }))));
+          a.terakhir ? el('div', { class: 'muted small', text: 'Terakhir: ' + UI.fmtTanggal(a.terakhir.split(' ')[0]) + ' ' + a.terakhir.split(' ')[1] }) : el('div', { class: 'muted small', text: 'Belum pernah menyebar' })),
+        el('button', { class: 'iconbtn', style: { width: '40px', height: '40px' }, 'aria-label': 'Kode akses ' + a.nama, html: icons.key, onclick: function () {
+          UI.kodeSheet({ nama: a.nama, nomor: a.nomor, kode: a.kode, link: link, baru: function () {
+            return A('ketuaUpdateUser', { id: a.id, buat_kode: true }).then(function (r) { if (r.ok) { a.kode = r.kode; return r.kode; } fail(r); return null; });
+          } });
+        } })));
     });
-    if (!ang.length) card.appendChild(el('div', { class: 'muted', text: 'Belum ada anggota di tim ini. Hubungi admin pusat.' }));
-    main.appendChild(card);
-    setMain(main);
+    if (!ang.length) card.appendChild(el('div', { class: 'muted', text: 'Belum ada anggota di tim ini. Tambahkan di atas.' }));
+    body.appendChild(card);
   }
 
   function openProgress(k) {

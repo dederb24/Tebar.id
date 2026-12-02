@@ -124,3 +124,13 @@ Tombol sebar memakai ikon generik berwarna merek. Untuk memakai **logo resmi**: 
 Bagikan **satu alamat saja**: `https://NAMAANDA.github.io/NAMA-REPO/`. Halaman awal menampilkan pilihan **Penyebar**, **Ketua Tim**, dan **Admin Pusat**. Pilihan diingat di HP, jadi pembukaan berikutnya langsung masuk ke halaman yang sama. Untuk mengganti, tekan **Ganti peran** di halaman masuk.
 
 Link langsung juga tersedia: `…/index.html?p=penyebar`, `…/index.html?p=ketua`, `…/index.html?p=admin`. Tombol WhatsApp di dashboard sudah memakai link ini.
+
+---
+
+## Kode akses penyebar & tambah anggota oleh ketua (versi terbaru)
+
+- **Penyebar masuk dengan nomor WhatsApp + kode akses 6 angka.** Kode dibuat otomatis saat penyebar didaftarkan. Setelah menambah, muncul daftar dengan tombol **Kirim WA** per orang (pesan berisi link, nomor, dan kode). Kode juga bisa dilihat/dikirim ulang lewat ikon kunci 🔑 di daftar penyebar.
+- **Admin pusat dan ketua tim sama-sama bisa menambah penyebar**, dari kontak HP (tombol **Ambil dari kontak HP**, Chrome Android) atau tempel daftar. Penyebar yang ditambah ketua otomatis masuk timnya. Ketua tidak bisa memindahkan orang dari tim lain, mengekspor Excel, atau menghapus anggota.
+- **Admin pusat mengisi ketua tim dari kontak:** di Tab Tim → ikon pensil → **Ambil ketua dari kontak HP**.
+- Kode bisa dibuat baru kapan saja (kode lama langsung tidak berlaku). Salah kode 5 kali mengunci nomor itu 10 menit.
+- **Setelah memperbarui:** tempel `Code.gs` baru, jalankan `setup` sekali (penyebar lama otomatis diberi kode), lalu buat versi baru di Apps Script. Kode penyebar lama bisa dilihat admin di ikon kunci.

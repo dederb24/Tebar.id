@@ -14,8 +14,7 @@
   var filt = { dari: '', sampai: '', kampanye_id: '', tim_id: 'semua' };
   var penTim = 'semua';                 // filter tim di tab Penyebar
   var timKamp = '';                     // filter kampanye di papan perbandingan tim
-  var contactsOK = !!(navigator.contacts && window.ContactsManager);
-
+  
   function setMain(node) { while (root.firstChild) root.removeChild(root.firstChild); root.appendChild(node); }
   function iconBtn(name, label, onclick, cls) {
     return el('button', { class: 'iconbtn ' + (cls || ''), 'aria-label': label, title: label, onclick: onclick, html: icons[name] });
@@ -106,32 +105,51 @@
     var nc = newCount();
     var bellBtn = iconBtn('bell', 'Aktivitas', openActivity);
     if (nc) bellBtn.appendChild(el('span', { class: 'dot', text: nc > 99 ? '99+' : String(nc) }));
-    var titles = { kampanye: ['Kelola', 'kampanye.'], penyebar: ['Daftar', 'penyebar.'], tim: ['Performa', 'tim.'], laporan: ['Laporan', 'sebaran.'] };
-    var main = el('div', null,
-      el('div', { class: 'topbar' },
-        iconBtn('refresh', 'Muat ulang data', function () { loadAll(true); }, 'kuning'),
-        el('div', { class: 'right' }, bellBtn, iconBtn('logout', 'Keluar', doLogout))),
-      el('div', { class: 'hero' }, titles[tab][0], el('br'), titles[tab][1]));
-    var body = el('div');
+    var refreshBtn = iconBtn('refresh', 'Muat ulang data', function () { loadAll(true); });
+    var titles = { penyebar: 'Penyebar', tim: 'Performa Tim', laporan: 'Laporan' };
+    var main = el('div'), body = el('div');
+    function ke(t) { return function () { tab = t; render(); window.scrollTo(0, 0); }; }
+    if (tab === 'kampanye') {
+      var aktif = data.kampanye.filter(function (k) { return k.aktif; });
+      var tu = data.penyebar.filter(function (u) { return u.aktif; }).length;
+      var sel = aktif.reduce(function (a, k) { return a + k.jumlah_selesai; }, 0), target = aktif.length * tu;
+      main.appendChild(UI.header({ nama: 'Admin', title: 'Halo, Admin Pusat', sub: 'Dashboard semua tim', right: [refreshBtn, bellBtn] }));
+      main.appendChild(UI.progressCard({
+        pct: pct(sel, target), small: 'Progres Seluruh Tim',
+        strong: [el('em', { text: String(sel) }), ' dari ' + target + ' ', el('span', { text: 'penyelesaian' })],
+        goLabel: 'Lihat laporan', onGo: ke('laporan')
+      }));
+      main.appendChild(el('div', { class: 'section-title', text: 'Menu Utama' }));
+      main.appendChild(UI.menu([
+        { icon: 'folder', label: 'Kampanye', on: true, onclick: function () { body.scrollIntoView({ behavior: 'smooth' }); } },
+        { icon: 'users', label: 'Penyebar', onclick: ke('penyebar') },
+        { icon: 'star', label: 'Tim', onclick: ke('tim') },
+        { icon: 'chart', label: 'Laporan', onclick: ke('laporan') },
+        { icon: 'bell', label: 'Aktivitas', badge: nc || '', onclick: openActivity },
+        { icon: 'edit', label: 'Template WA', onclick: openTemplate },
+        { icon: 'refresh', label: 'Muat ulang', onclick: function () { loadAll(true); } },
+        { icon: 'logout', label: 'Keluar', onclick: doLogout }
+      ]));
+      body.style.marginTop = '8px';
+    } else {
+      main.appendChild(UI.header({ nama: 'Admin', title: titles[tab], sub: 'Admin Pusat', slim: true, right: [refreshBtn, bellBtn] }));
+      body.style.marginTop = '18px';
+    }
     main.appendChild(body);
     setMain(main);
     if (tab === 'kampanye') kampanyeTab(body);
     else if (tab === 'penyebar') penyebarTab(body);
     else if (tab === 'tim') timTab(body);
     else laporanTab(body);
-    renderNav();
+    UI.bottomNav(navHost, [
+      { icon: 'home', label: 'Beranda', on: tab === 'kampanye', onclick: ke('kampanye') },
+      { icon: 'users', label: 'Penyebar', on: tab === 'penyebar', onclick: ke('penyebar') },
+      { icon: 'star', label: 'Tim', on: tab === 'tim', onclick: ke('tim') },
+      { icon: 'chart', label: 'Laporan', on: tab === 'laporan', onclick: ke('laporan') }
+    ], { icon: 'plus', label: 'Kampanye baru', onclick: function () { openCampaignForm({}); } });
   }
 
-  function renderNav() {
-    clearNode(navHost);
-    var items = [['kampanye', 'folder', 'Kampanye'], ['penyebar', 'users', 'Penyebar'], ['tim', 'star', 'Tim'], ['laporan', 'chart', 'Laporan']];
-    var inner = el('div', { class: 'in' });
-    items.forEach(function (it) {
-      inner.appendChild(el('button', { class: tab === it[0] ? 'on' : '', onclick: function () { tab = it[0]; render(); window.scrollTo(0, 0); } },
-        el('span', { html: icons[it[1]], style: { display: 'inline-flex' } }), it[2]));
-    });
-    navHost.appendChild(inner);
-  }
+
 
   function doLogout() {
     UI.confirmBox('Keluar dari dashboard admin?', 'Keluar', true).then(function (y) {
@@ -361,70 +379,24 @@
   }
 
   /* ================= TAB PENYEBAR ================= */
-  function parseLines(text) {
-    var list = [], bad = [];
-    String(text || '').split(/\r?\n/).forEach(function (line) {
-      line = line.trim(); if (!line) return;
-      var m = line.match(/(\+?\d[\d\s\-().]{7,}\d)/);
-      if (!m) { bad.push(line); return; }
-      var nama = line.replace(m[1], ' ').replace(/[|,;\t:]+/g, ' ').replace(/\s+/g, ' ').trim();
-      list.push({ nama: nama, nomor: m[1] });
-    });
-    return { list: list, bad: bad };
-  }
-
   function penyebarTab(body) {
     var link = userLink();
     body.appendChild(el('div', { class: 'card kuning' },
-      el('h3', { text: 'Link untuk penyebar' }),
-      el('div', { class: 'linkbox', text: link }),
-      el('p', { class: 'muted small', text: 'Kirim satu kali saja. Kampanye berikutnya muncul otomatis. Penyebar masuk dengan nomor WhatsApp yang Anda daftarkan.' }),
+      el('h3', { text: 'Link untuk semua orang' }),
+      el('div', { class: 'linkbox', text: UI.appUrl('index.html') }),
+      el('p', { class: 'muted small', text: 'Satu link untuk penyebar, ketua tim, dan admin. Penyebar masuk dengan nomor WhatsApp + kode akses yang dikirim saat didaftarkan.' }),
       el('div', { class: 'row wrap' },
-        btn('small', 'copy', 'Salin link', function () { UI.copyText(link).then(function (ok) { UI.toast(ok ? 'Link disalin' : 'Gagal menyalin', !ok); }); }),
-        el('a', { class: 'btn small dark', target: '_blank', rel: 'noopener', href: UI.waPilihChat('Silakan buka link ini untuk menyebarkan kampanye. Masuk dengan nomor WhatsApp Anda: ' + link) },
+        btn('small', 'copy', 'Salin link', function () { UI.copyText(UI.appUrl('index.html')).then(function (ok) { UI.toast(ok ? 'Link disalin' : 'Gagal menyalin', !ok); }); }),
+        el('a', { class: 'btn small dark', target: '_blank', rel: 'noopener', href: UI.waPilihChat('Buka link ini untuk menyebarkan kampanye: ' + UI.appUrl('index.html')) },
           el('span', { html: icons.send, style: { display: 'inline-flex' } }), 'Kirim lewat WhatsApp'))));
 
-    var ta = el('textarea', { class: 'input', placeholder: 'Satu orang per baris:\nBudi | 08123456789\nSiti | 0823-4567-890' });
     var addTim = timSelect(penTim === 'semua' || penTim === 'none' ? '' : penTim, false, true);
-    var addBtn = btn('primary block', 'plus', 'Tambahkan penyebar', function () {
-      var p = parseLines(ta.value);
-      if (!p.list.length && !p.bad.length) return UI.toast('Daftar masih kosong', true);
-      addBtn.disabled = true;
-      var tid = addTim.value;
-      A('addUsers', { list: p.list.map(function (x) { x.tim_id = tid; return x; }) }).then(function (r) {
-        addBtn.disabled = false;
-        if (!r.ok) return fail(r);
-        var bad = r.tidak_valid.concat(p.bad);
-        var hasil = el('div', { class: 'stack' },
-          el('div', { class: 'ok-text', text: 'Ditambahkan: ' + r.ditambah.length }),
-          r.duplikat.length ? el('div', { class: 'muted', text: 'Sudah terdaftar (dilewati ' + r.duplikat.length + '): ' + r.duplikat.join('; ') }) : null,
-          bad.length ? el('div', { class: 'err-text', text: 'Nomor tidak valid (' + bad.length + '): ' + bad.join('; ') }) : null);
-        var hs = UI.sheet('Hasil penambahan', hasil);
-        hasil.appendChild(btn('primary block', 'check', 'Oke', function () { hs.close(); }));
-        reloadData();
-      });
-    });
-    var addCard = el('div', { class: 'card' }, el('h3', { text: 'Tambah penyebar' }));
-    if (contactsOK) {
-      addCard.appendChild(el('div', { style: { marginBottom: '10px' } }, btn('block ungu', 'users', 'Ambil dari kontak HP', function () {
-        navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (list) {
-          var lines = [];
-          list.forEach(function (c) {
-            var tel = c.tel && c.tel[0]; if (!tel) return;
-            lines.push(((c.name && c.name[0]) || '').replace(/[|\n]/g, ' ').trim() + ' | ' + tel);
-          });
-          if (!lines.length) return UI.toast('Tidak ada kontak bernomor yang dipilih', true);
-          ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + lines.join('\n');
-          UI.toast(lines.length + ' kontak dimasukkan. Periksa lalu tekan Tambahkan.');
-        }).catch(function () { /* dibatalkan */ });
-      })));
-    } else {
-      addCard.appendChild(el('p', { class: 'muted small', text: 'Ambil dari kontak hanya tersedia di Chrome Android. Gunakan tempel daftar di bawah.' }));
-    }
-    addCard.appendChild(el('div', { class: 'field' }, el('label', { text: 'Masukkan ke tim' }), addTim));
-    addCard.appendChild(el('div', { class: 'field' }, el('label', { text: 'Tempel daftar (nama + nomor WhatsApp)' }), ta));
-    addCard.appendChild(addBtn);
-    body.appendChild(addCard);
+    body.appendChild(UI.formTambah({
+      judul: 'Tambah penyebar', link: link,
+      extra: el('div', { class: 'field' }, el('label', { text: 'Masukkan ke tim' }), addTim),
+      kirim: function (list) { var tid = addTim.value; return A('addUsers', { list: list.map(function (x) { x.tim_id = tid; return x; }) }); },
+      onSelesai: function () { reloadData(); }
+    }));
 
     var q = el('input', { class: 'input', type: 'search', placeholder: 'Cari nama atau nomor' });
     var fTim = timSelect(penTim, true, true);
@@ -450,9 +422,14 @@
         listBox.appendChild(el('div', { class: 'item' },
           el('div', { class: 'avatar', text: UI.initial(u.nama) }),
           el('div', { class: 'grow' }, el('div', { style: { fontWeight: '800' }, text: u.nama }), el('div', { class: 'muted small mono', text: '+' + u.nomor }), el('span', { class: 'pill', text: timNama(u.tim_id) })),
-          el('button', { class: 'iconbtn', style: { width: '40px', height: '40px', boxShadow: '2px 3px 0 var(--ink)' }, 'aria-label': 'Ubah nama atau tim', html: icons.edit, onclick: function () { editNama(u); } }),
+          el('button', { class: 'iconbtn', style: { width: '40px', height: '40px' }, 'aria-label': 'Kode akses', html: icons.key, onclick: function () {
+            UI.kodeSheet({ nama: u.nama, nomor: u.nomor, kode: u.kode, link: link, baru: function () {
+              return A('updateUser', { id: u.id, buat_kode: true }).then(function (r) { if (r.ok) { u.kode = r.kode; return r.kode; } fail(r); return null; });
+            } });
+          } }),
+          el('button', { class: 'iconbtn', style: { width: '40px', height: '40px' }, 'aria-label': 'Ubah nama atau tim', html: icons.edit, onclick: function () { editNama(u); } }),
           el('label', { class: 'switch' }, sw, el('span')),
-          el('button', { class: 'iconbtn', style: { width: '40px', height: '40px', boxShadow: '2px 3px 0 var(--ink)', background: '#ffd3dd' }, 'aria-label': 'Hapus', html: icons.trash, onclick: function () {
+          el('button', { class: 'iconbtn', style: { width: '40px', height: '40px', background: '#FFDCE3' }, 'aria-label': 'Hapus', html: icons.trash, onclick: function () {
             UI.confirmBox('Hapus ' + u.nama + ' dari daftar penyebar?', 'Hapus', true).then(function (y) {
               if (!y) return;
               A('deleteUser', { id: u.id }).then(function (r) { if (r.ok) { UI.toast('Dihapus'); reloadData(); } else fail(r); });
@@ -521,7 +498,7 @@
         el('div', { class: 'grow' }, el('div', { style: { fontWeight: '800' }, text: t.nama }),
           el('div', { class: 'muted small', text: (t.ketua_nomor ? (t.ketua_nama || 'Ketua') + ' · +' + t.ketua_nomor : 'Ketua belum diisi') + ' · ' + t.anggota + ' anggota' }),
           t.aktif ? null : el('span', { class: 'pill bad', text: 'Nonaktif' })),
-        el('button', { class: 'iconbtn', style: { width: '40px', height: '40px', boxShadow: '2px 3px 0 var(--ink)' }, 'aria-label': 'Atur ' + t.nama, html: icons.edit, onclick: function () { openTimForm(t); } })));
+        el('button', { class: 'iconbtn', style: { width: '40px', height: '40px', }, 'aria-label': 'Atur ' + t.nama, html: icons.edit, onclick: function () { openTimForm(t); } })));
     });
     if (data.tanpa_tim) kel.appendChild(el('div', { class: 'muted small', style: { marginTop: '8px' }, text: data.tanpa_tim + ' penyebar belum punya tim (atur di tab Penyebar).' }));
     body.appendChild(kel);
@@ -565,6 +542,9 @@
     });
     var form = el('div', null,
       el('div', { class: 'field' }, el('label', { text: 'Nama tim' }), nama),
+      UI.kontakOK ? el('div', { style: { marginBottom: '12px' } }, btn('small ungu', 'contact', 'Ambil ketua dari kontak HP', function () {
+        UI.pilihKontak(false).then(function (l) { if (l[0]) { kn.value = l[0].nama || kn.value; kno.value = l[0].nomor; } else UI.toast('Kontak tanpa nomor', true); }).catch(function () { /* dibatalkan */ });
+      })) : null,
       el('div', { class: 'field' }, el('label', { text: 'Nama ketua' }), kn),
       el('div', { class: 'field' }, el('label', { text: 'Nomor WhatsApp ketua' }), kno,
         el('div', { class: 'muted small', style: { marginTop: '5px' }, text: 'Hanya nomor ini yang bisa masuk dashboard ketua tim, bersama PIN. PIN dibuat otomatis saat nomor diisi atau diganti.' })));

@@ -1,6 +1,6 @@
 /* Service worker sederhana: jaringan dulu, cadangan dari cache. Panggilan API tidak pernah di-cache. */
-var CACHE = 'tebar-link-v1';
-var SHELL = ['./', 'index.html', 'penyebar.html', 'admin.html', 'ketua.html', 'css/style.css', 'js/config.js', 'js/ui.js', 'js/api.js', 'js/user.js', 'js/admin.js', 'js/ketua.js', 'js/mp4split.js', 'js/xlsx.js', 'icons/icon-192.png'];
+var CACHE = 'tebar-link-v2';
+var SHELL = ['./', 'index.html', 'penyebar.html', 'admin.html', 'ketua.html', 'css/style.css', 'js/config.js', 'js/ui.js', 'js/kit.js', 'js/api.js', 'js/user.js', 'js/admin.js', 'js/ketua.js', 'js/mp4split.js', 'js/xlsx.js', 'icons/icon-192.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); })); }));
