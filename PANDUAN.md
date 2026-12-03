@@ -134,3 +134,6 @@ Link langsung juga tersedia: `…/index.html?p=penyebar`, `…/index.html?p=ketu
 - **Admin pusat mengisi ketua tim dari kontak:** di Tab Tim → ikon pensil → **Ambil ketua dari kontak HP**.
 - Kode bisa dibuat baru kapan saja (kode lama langsung tidak berlaku). Salah kode 5 kali mengunci nomor itu 10 menit.
 - **Setelah memperbarui:** tempel `Code.gs` baru, jalankan `setup` sekali (penyebar lama otomatis diberi kode), lalu buat versi baru di Apps Script. Kode penyebar lama bisa dilihat admin di ikon kunci.
+
+## Menghapus laporan (admin pusat)
+Tab Laporan > tombol merah "Hapus laporan...". Pilih kampanye dan/atau rentang tanggal, tekan Hapus sekarang, lalu konfirmasi (jumlah catatan ditampilkan dulu). Sebaiknya Ekspor Excel dulu. Hanya admin pusat. Setelah memperbarui, Code.gs HARUS ditempel ulang dan di-Deploy ulang (Manage deployments > Edit > New version).

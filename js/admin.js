@@ -593,9 +593,44 @@
       el('div', { class: 'field' }, el('label', { text: 'Tim' }), selTim),
       el('div', { class: 'row wrap' },
         btn('primary grow', 'refresh', 'Tampilkan', terapkan),
-        btn('hijau grow', 'download', 'Ekspor Excel', function () { exportExcel(terapkan); }))));
+        btn('hijau grow', 'download', 'Ekspor Excel', function () { exportExcel(terapkan); })),
+      el('div', { style: { marginTop: '10px' } }, btn('pink block', 'trash', 'Hapus laporan...', function () { hapusLaporan(dari.value, sampai.value, sel.value, terapkan); }))));
     body.appendChild(out);
     if (rep) renderReport(out); else terapkan();
+  }
+
+  /* hapus laporan per kampanye dan/atau rentang tanggal (khusus admin pusat) */
+  function hapusLaporan(d0, s0, k0, sesudah) {
+    var form = el('div');
+    var dari = el('input', { class: 'input', type: 'date', value: d0 || '' });
+    var sampai = el('input', { class: 'input', type: 'date', value: s0 || '' });
+    var sel = el('select', { class: 'input' }, el('option', { value: '', text: 'Semua kampanye' }));
+    data.kampanye.forEach(function (k) { var o = el('option', { value: k.id, text: k.judul }); if (k.id === k0) o.selected = true; sel.appendChild(o); });
+    var info = el('div', { class: 'hint', text: 'Pilih kampanye, atau isi tanggal, atau keduanya.' });
+    var err = el('div', { class: 'err-text' });
+    var s;
+    form.appendChild(el('div', { class: 'hint', text: 'Yang dihapus: catatan mulai, sebar, dan selesai milik semua penyebar pada pilihan di bawah. Tidak bisa dibatalkan. Sebaiknya Ekspor Excel dulu sebagai cadangan.' }));
+    form.appendChild(el('div', { class: 'field' }, el('label', { text: 'Kampanye' }), sel));
+    form.appendChild(el('div', { class: 'row' },
+      el('div', { class: 'field grow' }, el('label', { text: 'Dari tanggal' }), dari),
+      el('div', { class: 'field grow' }, el('label', { text: 'Sampai tanggal' }), sampai)));
+    form.appendChild(info); form.appendChild(err);
+    function param(dry) { return { kampanye_id: sel.value, dari: dari.value, sampai: sampai.value, dry: !!dry }; }
+    form.appendChild(el('div', { style: { marginTop: '10px' } }, btn('block pink', 'trash', 'Hapus sekarang', function () {
+      err.textContent = '';
+      A('deleteReports', param(true)).then(function (c) {
+        if (!c.ok) { err.textContent = c.error || 'Gagal.'; return; }
+        if (!c.jumlah) { info.textContent = 'Tidak ada catatan yang cocok.'; return; }
+        UI.confirmBox('Hapus ' + c.jumlah + ' catatan laporan' + (sel.value ? ' untuk kampanye terpilih' : '') + '? Tidak bisa dibatalkan.', 'Hapus', true).then(function (y) {
+          if (!y) return;
+          A('deleteReports', param(false)).then(function (r) {
+            if (!r.ok) { err.textContent = r.error || 'Gagal.'; return; }
+            s.close(); UI.toast(r.jumlah + ' catatan dihapus'); sesudah();
+          });
+        });
+      });
+    })));
+    s = UI.sheet('Hapus laporan', form);
   }
 
   function groupRows(r) {

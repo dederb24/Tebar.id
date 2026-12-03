@@ -1,5 +1,5 @@
 /* Service worker sederhana: jaringan dulu, cadangan dari cache. Panggilan API tidak pernah di-cache. */
-var CACHE = 'tebar-link-v2';
+var CACHE = 'tebar-link-v3';
 var SHELL = ['./', 'index.html', 'penyebar.html', 'admin.html', 'ketua.html', 'css/style.css', 'js/config.js', 'js/ui.js', 'js/kit.js', 'js/api.js', 'js/user.js', 'js/admin.js', 'js/ketua.js', 'js/mp4split.js', 'js/xlsx.js', 'icons/icon-192.png'];
 
 self.addEventListener('install', function (e) {
